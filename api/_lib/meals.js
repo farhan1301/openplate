@@ -153,7 +153,15 @@ export const agentWrite = (key, action, args = {}) => {
   if (action === GUIDE_ACTION) return updateGuide(key, args)
   if (action === ABOUT_ACTION) return updateAboutMe(key, args)
   if (Object.hasOwn(NUTRITION_ACTIONS, action)) {
-    return callRpc('meals_agent_nutrition', { p_token: key, p_action: action, p_args: pick(args, NUTRITION_ACTIONS[action]) })
+    const clean = pick(args, NUTRITION_ACTIONS[action])
+    for (const name of [...nutrients, 'servings']) {
+      const value = clean[name]
+      // JSON.stringify turns non-finite numbers into null, which can clear a value.
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        throw new AgentError(`${name} must be a finite number.`, 400)
+      }
+    }
+    return callRpc('meals_agent_nutrition', { p_token: key, p_action: action, p_args: clean })
   }
   if (Object.hasOwn(FITNESS_ACTIONS, action)) {
     return callRpc('meals_agent_fitness', { p_token: key, p_action: action, p_args: pick(args, FITNESS_ACTIONS[action]) })
