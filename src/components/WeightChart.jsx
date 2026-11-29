@@ -94,7 +94,7 @@ export default function WeightChart({ body, target, unit }) {
   const sy = (y) => m.t + ((maxY - y) / (maxY - minY)) * (H - m.t - m.b)
   const pt = (x, y) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`
 
-  const ticks = [minY + pad, (minY + maxY) / 2, maxY - pad].map(round1)
+  const ticks = [minY, (minY + maxY) / 2, maxY]
   const label = weightTrendSentence(trend, target, unit)
 
   return (
@@ -103,7 +103,7 @@ export default function WeightChart({ body, target, unit }) {
         {ticks.map(t => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={sy(t)} y2={sy(t)} className="stroke-separator" strokeWidth="1" />
-            <text x={m.l - 5} y={sy(t) + 3.5} textAnchor="end" className="fill-label-3" fontSize="10">{t}</text>
+            <text x={m.l - 5} y={sy(t) + 3.5} textAnchor="end" className="fill-label-3" fontSize="10">{round1(t)}</text>
           </g>
         ))}
         {target ? (
