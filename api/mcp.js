@@ -669,6 +669,7 @@ const callTool = async (name, args, key) => {
 const MAX_BATCH = 20
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result })
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } })
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Handles one JSON-RPC message; returns null for notifications. */
 const handleMessage = async (message, key) => {
@@ -677,6 +678,7 @@ const handleMessage = async (message, key) => {
   }
   const { id, method, params = {} } = message
   const isNotification = id === undefined
+  if (!isObject(params)) return isNotification ? null : rpcError(id, -32602, 'Invalid params: params must be an object.')
 
   switch (method) {
     case 'initialize': {
@@ -693,6 +695,10 @@ const handleMessage = async (message, key) => {
     case 'tools/list':
       return rpcResult(id, { tools: TOOLS })
     case 'tools/call': {
+      if (typeof params.name !== 'string') return rpcError(id, -32602, 'Invalid params: name must be a tool name.')
+      if (params.arguments != null && !isObject(params.arguments)) {
+        return rpcError(id, -32602, 'Invalid params: arguments must be an object.')
+      }
       try {
         const text = await callTool(params.name, params.arguments || {}, key)
         if (text == null) return rpcError(id, -32602, `Unknown tool: ${params.name}`)
@@ -727,6 +733,7 @@ export default async function handler(req, res) {
   }
 
   const messages = Array.isArray(body) ? body : [body]
+  if (messages.length === 0) return res.status(400).json(rpcError(null, -32600, 'Invalid request: empty batch.'))
   if (messages.length > MAX_BATCH) {
     return res.status(400).json(rpcError(null, -32600, `Batch too large: at most ${MAX_BATCH} messages per request.`))
   }
