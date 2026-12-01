@@ -154,6 +154,7 @@ export function Chip({ active, onClick, children, count }) {
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cx(
         'h-8 whitespace-nowrap rounded-full px-3.5 text-[15px] font-medium transition-colors',
