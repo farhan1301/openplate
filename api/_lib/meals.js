@@ -118,6 +118,24 @@ const pick = (args, allowed) => {
   return clean
 }
 
+/**
+ * Rejects overflowing numbers (JSON like 1e309 parses to Infinity) anywhere in
+ * the arguments, including nested exercises. JSON.stringify would turn them
+ * into null, which the database reads as "clear this value".
+ */
+const assertFinite = (args) => {
+  const walk = (value, name) => {
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw new AgentError(`${name} must be a finite number.`, 400)
+    }
+    if (value && typeof value === 'object') {
+      for (const inner of Object.values(value)) walk(inner, name)
+    }
+  }
+  for (const [name, value] of Object.entries(args)) walk(value, name)
+  return args
+}
+
 /** An optional YYYY-MM-DD range argument; null when absent. */
 const rangeDay = (value, name) => {
   if (value == null || value === '') return null
@@ -154,24 +172,18 @@ export const agentWrite = (key, action, args = {}) => {
   if (action === ABOUT_ACTION) return updateAboutMe(key, args)
   if (Object.hasOwn(NUTRITION_ACTIONS, action)) {
     const clean = pick(args, NUTRITION_ACTIONS[action])
-    for (const name of [...nutrients, 'servings']) {
-      const value = clean[name]
-      // JSON.stringify turns non-finite numbers into null, which can clear a value.
-      if (typeof value === 'number' && !Number.isFinite(value)) {
-        throw new AgentError(`${name} must be a finite number.`, 400)
-      }
-    }
+    assertFinite(clean)
     return callRpc('meals_agent_nutrition', { p_token: key, p_action: action, p_args: clean })
   }
   if (Object.hasOwn(FITNESS_ACTIONS, action)) {
-    return callRpc('meals_agent_fitness', { p_token: key, p_action: action, p_args: pick(args, FITNESS_ACTIONS[action]) })
+    return callRpc('meals_agent_fitness', { p_token: key, p_action: action, p_args: assertFinite(pick(args, FITNESS_ACTIONS[action])) })
   }
   if (Object.hasOwn(SUPPLEMENT_ACTIONS, action)) {
-    return callRpc('meals_agent_supplements', { p_token: key, p_action: action, p_args: pick(args, SUPPLEMENT_ACTIONS[action]) })
+    return callRpc('meals_agent_supplements', { p_token: key, p_action: action, p_args: assertFinite(pick(args, SUPPLEMENT_ACTIONS[action])) })
   }
   const allowed = Object.hasOwn(WRITE_ACTIONS, action) ? WRITE_ACTIONS[action] : null
   if (!allowed) throw new AgentError(`Unknown action "${action}". Use one of: ${[...Object.keys(WRITE_ACTIONS), ...Object.keys(NUTRITION_ACTIONS), ...Object.keys(FITNESS_ACTIONS), ...Object.keys(SUPPLEMENT_ACTIONS), GUIDE_ACTION, ABOUT_ACTION].join(', ')}.`, 400)
-  return callRpc('meals_agent_write', { p_token: key, p_action: action, p_args: pick(args, allowed) })
+  return callRpc('meals_agent_write', { p_token: key, p_action: action, p_args: assertFinite(pick(args, allowed)) })
 }
 
 let defaultGuide = null
