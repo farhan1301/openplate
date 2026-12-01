@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { Check, ChevronRight, Search, Star, X } from 'lucide-react'
 import { cx } from '../lib/cx'
 
@@ -109,27 +109,36 @@ export function Segmented({ options, value, onChange, className }) {
 }
 
 export function SearchField({ value, onChange, placeholder = 'Search' }) {
+  const inputRef = useRef(null)
+
+  const clearSearch = () => {
+    inputRef.current?.focus()
+    onChange('')
+  }
+
   return (
-    <label className="relative block">
+    <div className="relative">
       <Search size={17} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-label-2" />
       <input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-[10px] bg-fill pl-8 pr-8 text-[17px] text-label placeholder:text-label-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        aria-label={placeholder}
+        className="h-9 w-full rounded-[10px] bg-fill pl-8 pr-8 text-[17px] text-label placeholder:text-label-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
-          onClick={() => onChange('')}
+          onClick={clearSearch}
           aria-label="Clear search"
           className="absolute right-2 top-1/2 flex h-[18px] w-[18px] -translate-y-1/2 items-center justify-center rounded-full bg-label-3 text-surface"
         >
           <X size={12} strokeWidth={3} />
         </button>
       )}
-    </label>
+    </div>
   )
 }
 
