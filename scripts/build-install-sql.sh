@@ -2,6 +2,15 @@
 # Rebuilds supabase/install.sql: every migration in order, one paste for the Supabase SQL editor.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+if (( $# > 1 )) || [[ $# == 1 && $1 != --check ]]; then
+  echo "Usage: $0 [--check]" >&2
+  exit 2
+fi
+
+generated=$(mktemp "${TMPDIR:-/tmp}/openplate-install.XXXXXX")
+trap 'rm -f "$generated"' EXIT
+
 {
 cat <<'SQL'
 -- ============================================================
@@ -25,5 +34,16 @@ cat <<'SQL'
 -- update public.meals_settings set timezone = 'America/New_York' where id = 1;
 -- insert into public.meals_allowlist (email) values (lower('you@example.com')) on conflict (email) do nothing;
 SQL
-} > supabase/install.sql
+} > "$generated"
+
+if [[ ${1:-} == --check ]]; then
+  if cmp -s "$generated" supabase/install.sql; then
+    echo "supabase/install.sql is up to date"
+    exit 0
+  fi
+  echo "supabase/install.sql is out of date. Run ./scripts/build-install-sql.sh to regenerate it." >&2
+  exit 1
+fi
+
+cat "$generated" > supabase/install.sql
 echo "Wrote supabase/install.sql"
