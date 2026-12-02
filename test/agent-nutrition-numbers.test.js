@@ -57,3 +57,18 @@ test('nutrition writes preserve explicit null, zero, and fractional values', asy
   assert.equal(fetch.mock.callCount(), 1)
   assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body).p_args, args)
 })
+
+test('fitness, supplement and kitchen writes also reject overflowing numbers', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', () => Response.json({}))
+  for (const [action, args, field] of [
+    ['log_body', '{"weight":1e309}', 'weight'],
+    ['log_workout', '{"title":"Run","duration_minutes":1e309}', 'duration_minutes'],
+    ['save_routine', '{"name":"Push","exercises":[{"name":"Bench","weight":-1e309}]}', 'exercises'],
+    ['create_meal', '{"name":"Soup","prep_time_minutes":1e309}', 'prep_time_minutes'],
+  ]) {
+    const response = await post(write, `{"action":"${action}","args":${args}}`)
+    assert.equal(response.statusCode, 400, action)
+    assert.equal(response.body.error, `${field} must be a finite number.`)
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+})
