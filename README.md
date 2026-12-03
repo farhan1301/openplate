@@ -194,6 +194,10 @@ npm run lint && npm run build
 - A Claude Code skill for answering food questions from your data:
   `.claude/skills/meals-assistant`
 
+After adding a migration, run `./scripts/build-install-sql.sh` and commit the
+updated `supabase/install.sql` alongside it. Run `./scripts/build-install-sql.sh --check`
+to verify the installer matches the migrations without rewriting it.
+
 Make it yours: the food rules on Home live in `src/lib/principles.js`, the
 time zone in `meals_settings`, and the agent's behaviour in the guide
 (editable in the app under AI Access).
