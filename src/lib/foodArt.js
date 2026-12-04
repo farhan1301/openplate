@@ -47,10 +47,10 @@ export function foodEmoji(name, { cuisine, category, kind } = {}) {
   const text = (name || '').toLowerCase()
   const match = KEYWORDS.find(([pattern]) => pattern.test(text))
   if (match) return match[1]
-  const byCuisine = CUISINES[(cuisine || '').trim().toLowerCase()]
-  if (byCuisine) return byCuisine
-  const byCategory = CATEGORIES[(category || '').trim().toLowerCase()]
-  if (byCategory) return byCategory
+  const cuisineKey = (cuisine || '').trim().toLowerCase()
+  if (Object.hasOwn(CUISINES, cuisineKey)) return CUISINES[cuisineKey]
+  const categoryKey = (category || '').trim().toLowerCase()
+  if (Object.hasOwn(CATEGORIES, categoryKey)) return CATEGORIES[categoryKey]
   return kind === 'restaurant' ? '🏪' : '🍽️'
 }
 
