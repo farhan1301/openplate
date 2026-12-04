@@ -85,6 +85,7 @@ function Kitchen({ user, onSignOut }) {
               key={id}
               type="button"
               onClick={() => selectTab(id)}
+              aria-current={tab === id ? 'page' : undefined}
               className={cx(
                 'flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors',
                 tab === id ? 'bg-tint text-white' : 'text-label hover:bg-fill',
