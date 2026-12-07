@@ -328,6 +328,7 @@ function ExercisesEditor({ value, onChange, unit, title = 'Exercises', footer })
             <input
               value={e.name}
               onChange={ev => update(i, 'name')(ev.target.value)}
+              aria-label="Exercise name"
               placeholder="Exercise, e.g. Bench press"
               className="h-9 min-w-0 flex-1 bg-transparent text-[17px] text-label placeholder:text-label-3 focus:outline-none"
             />
