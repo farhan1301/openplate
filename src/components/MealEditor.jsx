@@ -32,7 +32,6 @@ export default function MealEditor({ kitchen, meal, onClose, onSaved }) {
   // Per serving; empty = not recorded.
   const [nutrition, setNutrition] = useState(() => Object.fromEntries(NUTRIENTS.map(({ key }) => [key, meal?.[key] == null ? '' : String(meal[key])])))
   const [items, setItems] = useState(() => itemsFromMeal(meal, ingredientsById))
-  const [removedLinkIds, setRemovedLinkIds] = useState([])
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(null) // { name, categoryId } for a brand-new ingredient
   const [saving, setSaving] = useState(false)
@@ -60,12 +59,15 @@ export default function MealEditor({ kitchen, meal, onClose, onSaved }) {
 
   const addExisting = (ingredient) => {
     if (usedNames.has(normalizedName(ingredient.name))) return
+    // Reuse the saved link to preserve its quantity and pending groceries.
+    const savedLink = meal?.meal_ingredients?.find(link => link.ingredient_id === ingredient.id)
     setItems(prev => [...prev, {
-      key: `new-${ingredient.id}`,
+      key: savedLink?.id ?? `new-${ingredient.id}`,
+      linkId: savedLink?.id,
       ingredient_id: ingredient.id,
       name: ingredient.name,
       category: ingredient.category,
-      optional: false,
+      optional: Boolean(savedLink?.optional),
     }])
     setQuery('')
     setCreating(null)
@@ -99,10 +101,7 @@ export default function MealEditor({ kitchen, meal, onClose, onSaved }) {
     else startCreate()
   }
 
-  const removeItem = (item) => {
-    setItems(prev => prev.filter(i => i.key !== item.key))
-    if (item.linkId) setRemovedLinkIds(prev => [...prev, item.linkId])
-  }
+  const removeItem = (item) => setItems(prev => prev.filter(i => i.key !== item.key))
 
   const toggleOptional = (item) => setItems(prev => prev.map(i => i.key === item.key ? { ...i, optional: !i.optional } : i))
 
@@ -110,6 +109,10 @@ export default function MealEditor({ kitchen, meal, onClose, onSaved }) {
     setSaving(true)
     setError('')
     try {
+      const keptLinkIds = new Set(items.map(item => item.linkId))
+      const removedLinkIds = (meal?.meal_ingredients || [])
+        .filter(link => !keptLinkIds.has(link.id))
+        .map(link => link.id)
       const perServing = Object.fromEntries(Object.entries(nutrition).map(([key, text]) => {
         const n = parseFloat(String(text).replace(',', '.'))
         return [key, Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null]
