@@ -12,8 +12,11 @@ export default function MealDetail({ kitchen, meal, onClose, onEdit, onDelete, o
   const [includeOptional, setIncludeOptional] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [logged, setLogged] = useState('')
+  const [logging, setLogging] = useState(false)
 
   const logMeal = async () => {
+    setLogging(true)
+    setLogged('')
     const slot = slotForNow()
     try {
       const entry = await logFood({ eaten_on: today(), slot, name: meal.name, meal_id: meal.id, servings: 1, ...scaleNutrition(meal, 1) })
@@ -22,6 +25,8 @@ export default function MealDetail({ kitchen, meal, onClose, onEdit, onDelete, o
       showUndo?.({ message: `Logged “${meal.name}”`, undo: () => { deleteFoodEntry(entry.id).catch(() => {}); setLogged('') } })
     } catch (err) {
       setLogged(err.message || 'Could not log this meal.')
+    } finally {
+      setLogging(false)
     }
   }
   const favorite = favorites.find(f => f.meal_id === meal.id)
@@ -72,7 +77,9 @@ export default function MealDetail({ kitchen, meal, onClose, onEdit, onDelete, o
 
       {hasNutrition(meal) && (
         <div className="-mt-3 mb-6">
-          <Button variant="tinted" className="w-full" onClick={logMeal}><Flame size={18} /> Log a serving as eaten</Button>
+          <Button variant="tinted" className="w-full" onClick={logMeal} disabled={logging}>
+            <Flame size={18} /> {logging ? 'Logging…' : 'Log a serving as eaten'}
+          </Button>
           {logged && <p className="pt-1.5 text-center text-[13px] text-label-2">{logged}</p>}
         </div>
       )}
