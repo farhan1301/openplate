@@ -401,7 +401,7 @@ export function TextInput({ value, onChange, placeholder, autoFocus, type = 'tex
         onKeyDown={onKeyDown}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 bg-transparent text-[17px] text-label placeholder:text-label-3 focus:outline-none"
+        className="h-11 min-w-0 flex-1 bg-transparent text-[17px] text-label placeholder:text-label-3 focus-visible:-outline-offset-2"
       />
     </label>
   )
@@ -414,7 +414,7 @@ export function TextArea({ value, onChange, placeholder, rows = 3 }) {
       rows={rows}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
-      className="block w-full resize-none bg-transparent px-4 py-3 text-[17px] text-label placeholder:text-label-3 focus:outline-none"
+      className="block w-full resize-none bg-transparent px-4 py-3 text-[17px] text-label placeholder:text-label-3 focus-visible:-outline-offset-2"
     />
   )
 }
